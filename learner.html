@@ -1,3 +1,16 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>學員考試入口 / Learner exams</title><style>body{max-width:30rem;margin:12vh auto;padding:1.5rem;color:#18362e;font:1rem/1.6 system-ui}a{color:#075940}</style><main><h1>學員考試入口</h1><p id="msg" role="status">正在開啟考試頁面… / Opening learner exams…</p><a id="open" hidden>繼續前往 / Continue</a></main><script>
-(async()=>{const site=new URLSearchParams(location.search).get('learnerSite');const msg=document.getElementById('msg');if(!site||site.length>100){msg.textContent='請重新掃描案場 QR Code / Scan the site QR code again.';return;}try{const res=await fetch('./signing-config.json',{cache:'no-cache'});if(!res.ok)throw Error();const target=new URL((await res.json()).api);if(target.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(target.pathname))throw Error();target.search='';target.hash='';target.searchParams.set('learnerSite',site);const link=document.getElementById('open');link.href=target.href;link.hidden=false;location.replace(target.href);}catch{msg.textContent='目前無法開啟入口，請重新整理 / Refresh to retry.';}})();
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>學員考試入口 / Learner exams</title><style>body{max-width:32rem;margin:12vh auto;padding:1.5rem;color:#18362e;font:1rem/1.6 system-ui}button{padding:.6rem 1rem}</style><main><h1>學員考試入口</h1><p id="status" role="status">載入中 / Loading…</p><button id="retry" hidden>重試 / Retry</button></main><script>
+async function start(){
+ const status=document.getElementById('status'),retry=document.getElementById('retry'),site=new URLSearchParams(location.search).get('learnerSite');
+ retry.hidden=true;if(!site||site.length>100){status.textContent='請重新掃描案場 QR Code / Scan the site QR code again.';return;}
+ status.textContent='正在載入學員考試 / Loading learner exams…';
+ try{
+  const cfg=await fetch('./signing-config.json',{cache:'no-cache'});if(!cfg.ok)throw Error('無法取得入口設定');
+  const api=new URL((await cfg.json()).api);if(api.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(api.pathname))throw Error('入口設定無效');
+  const response=await fetch(api.href,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'learnerPage',payload:{site}})});
+  if(!response.ok)throw Error('無法連線');const r=await response.json();if(!r.ok)throw Error(r.error);
+  if(!r.data.html||r.data.site.SiteCode!==site)throw Error('案場回應不符');
+  window.learnerBootstrap101={api:api.href,site:r.data.site};document.open();document.write(r.data.html);document.close();
+ }catch(e){status.textContent='無法載入考試 / Unable to load exams · '+e.message;retry.hidden=false;}
+}
+document.getElementById('retry').onclick=start;start();
 </script></html>
