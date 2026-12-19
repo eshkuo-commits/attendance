@@ -12,7 +12,7 @@
 <button id="reload" class="secondary" hidden>重新載入 / Retry</button></div></main>
 <script>
 'use strict';
-const API='https://script.google.com/macros/s/AKfycbzmm7OvQrn7ucOQKQMZnWO4GWvMrwt19XOgA2OCkt46fdYTOTs68tK86-MQ1fOW7UbR/exec';
+const API=(()=>{const v=new URLSearchParams(location.search).get('api')||'';return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(v)?v:'';})();
 const $=id=>document.getElementById(id),code=new URLSearchParams(location.search).get('s')||'';
 let rotated15=false,ink15=null;
 let token='',personName='',value='',busy=false,pending=null,strokes=[],stroke=null,pointer=null;
@@ -29,7 +29,7 @@ async function rpc(action,payload){
  }catch(e){if(e.name==='AbortError'||e instanceof TypeError)throw Error('連線未完成，請檢查網路後再試。 / Connection interrupted. Please retry.');throw e;}finally{clearTimeout(timer);}
 }
 async function run(fn){if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){notice(e.message+'\n請重試或聯繫主辦人。 / Retry or contact the organizer.');}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}}
-async function load(){show('');$('reload').hidden=true;if(!/^[a-f0-9]{32}$/.test(code)){$('topic').textContent='簽到連結不完整 / Invalid attendance link';notice('請掃描主辦人提供的 QR code。 / Scan the QR code provided by your organizer.');return;}
+async function load(){show('');$('reload').hidden=true;if(!/^[a-f0-9]{32}$/.test(code)||!API){$('topic').textContent='簽到連結不完整 / Invalid attendance link';notice('請掃描主辦人提供的 QR code。 / Scan the QR code provided by your organizer.');return;}
  try{const d=await rpc('attendanceInfo',{code});$('topic').textContent=d.session.topic;$('date').textContent=d.session.date+'　'+d.session.start+'–'+d.session.end;if(d.canSign)show('identity');else notice(d.availability+'\nPlease contact the organizer.');}
  catch(e){$('topic').textContent='暫時無法讀取會議／活動 / Unable to load session';notice(e.message);$('reload').hidden=false;}}
 async function verify(company){const r=await rpc('verify',{code,value,company});if(r.needsCompany){show('companyStep');$('companies').replaceChildren();for(const company of r.companies){const b=document.createElement('button');b.textContent=company;b.onclick=()=>run(()=>verify(company));$('companies').append(b);}return;}

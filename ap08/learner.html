@@ -4,8 +4,7 @@ async function start(){
  retry.hidden=true;if(!site||site.length>100){status.textContent='請重新掃描案場 QR Code / Scan the site QR code again.';return;}
  status.textContent='正在載入學員考試 / Loading learner exams…';
  try{
-  const cfg=await fetch('./signing-config.json',{cache:'no-cache'});if(!cfg.ok)throw Error('無法取得入口設定');
-  const api=new URL((await cfg.json()).api);if(api.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(api.pathname))throw Error('入口設定無效');
+  const api=new URL(new URLSearchParams(location.search).get('api')||'about:blank');if(api.origin!=='https://script.google.com'||!/^\/macros\/s\/[\w-]+\/exec$/.test(api.pathname))throw Error('連結不完整，請重新掃描案場 QR / Scan the site QR again');
   const response=await fetch(api.href,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'learnerPage',payload:{site}})});
   if(!response.ok)throw Error('無法連線');const r=await response.json();if(!r.ok)throw Error(r.error);
   if(!r.data.html||r.data.site.SiteCode!==site)throw Error('案場回應不符');

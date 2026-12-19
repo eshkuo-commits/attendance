@@ -9,8 +9,8 @@ const kind=new URLSearchParams(location.hash.slice(1)).get('kind')==='preclass'?
 let signing;
 async function startSigning(){
  try{
-  const res=await fetch('signing-config.json',{cache:'no-cache'});if(!res.ok)throw Error('無法讀取簽到設定');
-  const config=await res.json();signing=createAttendanceSigningV07(config.api,notice);
+  const ap08Api=new URLSearchParams(location.hash.slice(1)).get('api')||new URLSearchParams(location.search).get('api')||'';if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,}\/exec$/.test(ap08Api))throw Error('連結不完整，請重新掃描 QR / Scan the session QR code.');
+  signing=createAttendanceSigningV07(ap08Api,notice);
   if(kind==='preclass')$('next').innerHTML='前往課程簽到<small>Continue to sign</small>';
   operate('讀取場次 / Loading session',load);
  }catch(error){notice(error.message);$('reload').hidden=false;$('reload').onclick=()=>location.reload();}
